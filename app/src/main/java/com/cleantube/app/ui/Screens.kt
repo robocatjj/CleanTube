@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cleantube.app.BuildConfig
 import com.cleantube.app.data.VideoItem
 import com.cleantube.app.ui.theme.*
 
@@ -598,7 +599,8 @@ fun LibraryScreen(
     onToggleSponsorBlock: (Boolean) -> Unit,
     onSelectDefaultQuality: (String) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
-    onClearHistory: () -> Unit
+    onClearHistory: () -> Unit,
+    onCheckUpdates: () -> Unit
 ) {
     var showQualitySheet by remember { mutableStateOf(false) }
     var showThemeSheet by remember { mutableStateOf(false) }
@@ -735,6 +737,30 @@ fun LibraryScreen(
                     }
                     Text(
                         text = state.defaultQuality,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AccentTerracotta
+                    )
+                }
+                HorizontalDivider(color = CreamBorder)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !state.isCheckingUpdate, onClick = onCheckUpdates)
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text("Обновление приложения", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                        Text("Текущая версия v${BuildConfig.VERSION_NAME}", fontSize = 12.sp, color = InkSecondary, lineHeight = 16.sp)
+                    }
+                    Text(
+                        text = when {
+                            state.isCheckingUpdate -> "Проверка..."
+                            state.availableUpdate != null -> "Доступна v${state.availableUpdate.versionName}"
+                            else -> "Проверить"
+                        },
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = AccentTerracotta

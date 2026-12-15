@@ -31,6 +31,14 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("theme_mode", "cream") ?: "cream"
         set(value) = prefs.edit().putString("theme_mode", value).apply()
 
+    var lastUpdateCheckMs: Long
+        get() = prefs.getLong("last_update_check_ms", 0L)
+        set(value) = prefs.edit().putLong("last_update_check_ms", value).apply()
+
+    var dismissedUpdateVersion: String
+        get() = prefs.getString("dismissed_update_version", "") ?: ""
+        set(value) = prefs.edit().putString("dismissed_update_version", value).apply()
+
     fun getRecentSearches(): List<String> {
         val raw = prefs.getString("recent_searches", null) ?: return emptyList()
         return runCatching {

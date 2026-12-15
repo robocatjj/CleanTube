@@ -1,18 +1,23 @@
 package com.cleantube.app.ui
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.cleantube.app.BuildConfig
 import com.cleantube.app.data.*
 import com.cleantube.app.player.PlayerController
 import com.cleantube.app.ui.theme.AppThemeMode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class AppScreen {
     HOME, SUBS, WATCH, SEARCH, AUTH, LIBRARY
@@ -68,6 +73,11 @@ data class CleanTubeUiState(
     val sleepTimerMinutes: Int? = null,
     val isLoadingMoreHome: Boolean = false,
 
+    val availableUpdate: AppUpdateInfo? = null,
+    val showUpdateDialog: Boolean = false,
+    val isCheckingUpdate: Boolean = false,
+    val updateDownloadProgress: Float? = null,
+
     val toastMessage: String? = null
 )
 
@@ -105,6 +115,7 @@ class CleanTubeViewModel(application: Application) : AndroidViewModel(applicatio
         loadHome()
         refreshHistory()
         if (repo.isSignedIn()) prewarmSubscribedAvatars()
+        checkForUpdates(manual = false)
         viewModelScope.launch {
             playerController.sponsorSkippedEvent.collect { msg ->
                 showToast(msg)
@@ -541,6 +552,76 @@ class CleanTubeViewModel(application: Application) : AndroidViewModel(applicatio
         settings.sponsorBlockEnabled = enabled
         playerController.setSponsorBlockEnabled(enabled)
         _uiState.update { it.copy(sponsorBlockEnabled = enabled) }
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (!manual) {
+            val elapsed = System.currentTimeMillis() - settings.lastUpdateCheckMs
+            if (elapsed < AppUpdater.CHECK_INTERVAL_MS) return
+        }
+        if (_uiState.value.isCheckingUpdate) return
+
+        viewModelScope.launch {
+            if (manual) _uiState.update { it.copy(isCheckingUpdate = true) }
+            val result = withContext(Dispatchers.IO) {
+                AppUpdater.fetchLatestRelease(BuildConfig.VERSION_NAME)
+            }
+            if (manual) _uiState.update { it.copy(isCheckingUpdate = false) }
+
+            result.onSuccess { update ->
+                settings.lastUpdateCheckMs = System.currentTimeMillis()
+                if (update != null) {
+                    val shouldShow = manual || settings.dismissedUpdateVersion != update.versionName
+                    _uiState.update { it.copy(availableUpdate = update, showUpdateDialog = shouldShow) }
+                } else if (manual) {
+                    showToast("У вас последняя версия (v${BuildConfig.VERSION_NAME})")
+                }
+            }.onFailure {
+                if (manual) showToast("Не удалось проверить обновления")
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        settings.dismissedUpdateVersion = _uiState.value.availableUpdate?.versionName.orEmpty()
+        _uiState.update { it.copy(showUpdateDialog = false) }
+    }
+
+    fun startUpdateInstall() {
+        val update = _uiState.value.availableUpdate ?: return
+        if (_uiState.value.updateDownloadProgress != null) return
+
+        if (update.apkDownloadUrl.isNullOrBlank()) {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.htmlUrl)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            getApplication<Application>().startActivity(intent)
+            _uiState.update { it.copy(showUpdateDialog = false) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(updateDownloadProgress = 0f) }
+            val downloadResult = withContext(Dispatchers.IO) {
+                runCatching {
+                    AppUpdater.downloadApk(getApplication(), update) { progress ->
+                        _uiState.update { it.copy(updateDownloadProgress = progress) }
+                    }
+                }
+            }
+            _uiState.update { it.copy(updateDownloadProgress = null) }
+
+            downloadResult.onSuccess { apkFile ->
+                val launched = AppUpdater.installApk(getApplication(), apkFile)
+                if (launched) {
+                    _uiState.update { it.copy(showUpdateDialog = false) }
+                } else {
+                    showToast("Разрешите установку из этого источника и нажмите «Обновить» снова")
+                }
+            }.onFailure {
+                showToast("Ошибка загрузки обновления")
+            }
+        }
     }
 
     override fun onCleared() {

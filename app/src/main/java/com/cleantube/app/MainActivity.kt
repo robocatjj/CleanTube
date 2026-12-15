@@ -144,7 +144,8 @@ class MainActivity : ComponentActivity() {
                                     onToggleSponsorBlock = viewModel::setSponsorBlock,
                                     onSelectDefaultQuality = viewModel::setDefaultQuality,
                                     onSelectTheme = viewModel::setThemeMode,
-                                    onClearHistory = viewModel::clearHistory
+                                    onClearHistory = viewModel::clearHistory,
+                                    onCheckUpdates = { viewModel.checkForUpdates(manual = true) }
                                 )
                                 AppScreen.WATCH -> WatchScreen(
                                     state = state,
@@ -231,6 +232,68 @@ class MainActivity : ComponentActivity() {
                         ) {
                             Text(msg, fontSize = 12.sp, color = CreamCard, fontWeight = FontWeight.Medium)
                         }
+                    }
+
+                    val pendingUpdate = state.availableUpdate
+                    if (state.showUpdateDialog && pendingUpdate != null) {
+                        val downloading = state.updateDownloadProgress != null
+                        AlertDialog(
+                            onDismissRequest = { if (!downloading) viewModel.dismissUpdateDialog() },
+                            containerColor = CreamCard,
+                            titleContentColor = InkPrimary,
+                            textContentColor = InkSecondary,
+                            title = {
+                                Text(
+                                    text = "Доступно обновление v${pendingUpdate.versionName}",
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = pendingUpdate.changelog.ifBlank { "Исправления и улучшения CleanTube." }.take(600),
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp
+                                    )
+                                    if (downloading) {
+                                        val progress = state.updateDownloadProgress ?: 0f
+                                        LinearProgressIndicator(
+                                            progress = { progress },
+                                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)),
+                                            color = AccentTerracotta,
+                                            trackColor = CreamBorder
+                                        )
+                                        Text(
+                                            text = "Загрузка: ${(progress * 100).toInt()}%",
+                                            fontSize = 12.sp,
+                                            color = InkPrimary,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = viewModel::startUpdateInstall,
+                                    enabled = !downloading,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = AccentTerracotta,
+                                        contentColor = CreamOnAccent
+                                    )
+                                ) {
+                                    Text(if (downloading) "Загрузка..." else "Обновить")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    onClick = viewModel::dismissUpdateDialog,
+                                    enabled = !downloading
+                                ) {
+                                    Text("Позже", color = InkSecondary)
+                                }
+                            }
+                        )
                     }
                 }
             }

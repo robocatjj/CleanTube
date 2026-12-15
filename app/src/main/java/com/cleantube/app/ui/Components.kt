@@ -19,10 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cleantube.app.R
 import com.cleantube.app.data.VideoItem
 import com.cleantube.app.ui.theme.*
 import kotlinx.coroutines.flow.StateFlow
@@ -58,10 +60,10 @@ fun CleanTubeTopBar(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.PlayArrow,
+                    painter = painterResource(id = R.drawable.ic_cleantube_mark_small),
                     contentDescription = null,
-                    tint = CreamCard,
-                    modifier = Modifier.size(18.dp)
+                    tint = CreamOnAccent,
+                    modifier = Modifier.size(20.dp)
                 )
             }
             Text(
