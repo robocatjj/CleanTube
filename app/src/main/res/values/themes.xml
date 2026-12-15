@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.CleanTube" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F3CEBD</item>
+        <item name="android:navigationBarColor">#F3CEBD</item>
+        <item name="android:windowBackground">#FFE1D5</item>
+    </style>
+</resources>

@@ -1,0 +1,63 @@
+buildscript {
+    apply from: gradle.ext.sharedModulesConstants
+
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.2.2'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.24'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+    }
+    configurations.all {
+        resolutionStrategy.force 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+        resolutionStrategy.force 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1'
+        resolutionStrategy.force 'com.squareup.okhttp3:okhttp:3.12.13'
+        resolutionStrategy.force 'com.squareup.okhttp3:logging-interceptor:3.12.13'
+    }
+}
+
+subprojects { sub ->
+    if (sub.name != 'app') {
+        sub.plugins.withId('com.android.library') {
+            def androidExt = sub.extensions.findByName('android')
+            if (androidExt != null) {
+                androidExt.compileSdkVersion 35
+                androidExt.buildToolsVersion '35.0.0'
+                if (androidExt.hasProperty('buildFeatures')) {
+                    androidExt.buildFeatures.buildConfig = true
+                }
+                if (androidExt.namespace == null) {
+                    def manifestFile = sub.file('src/main/AndroidManifest.xml')
+                    if (manifestFile.exists()) {
+                        def m = (manifestFile.text =~ /package\s*=\s*"([^"]+)"/)
+                        if (m.find()) {
+                            androidExt.namespace = m.group(1)
+                        }
+                    }
+                }
+            }
+        }
+        sub.tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+            kotlinOptions {
+                jvmTarget = '1.8'
+            }
+        }
+        sub.configurations.all {
+            resolutionStrategy.force 'com.squareup.okhttp3:okhttp:' + okhttpVersion
+            resolutionStrategy.force 'org.chromium.net:cronet-api:' + cronetApiVersion
+        }
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}
