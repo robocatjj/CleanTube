@@ -190,6 +190,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(CreamBar)
+                                    .navigationBarsPadding()
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
@@ -225,6 +226,7 @@ class MainActivity : ComponentActivity() {
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
+                                .statusBarsPadding()
                                 .padding(top = 64.dp, start = 20.dp, end = 20.dp)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(InkPrimary)

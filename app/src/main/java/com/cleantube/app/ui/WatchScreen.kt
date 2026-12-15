@@ -122,7 +122,16 @@ fun WatchScreen(
                 }
             )
             .background(if (fullOrPip) PlayerDark else CreamBg)
+            .then(if (fullOrPip) Modifier else Modifier.navigationBarsPadding())
     ) {
+        if (!fullOrPip) {
+            Spacer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(PlayerDark)
+                    .statusBarsPadding()
+            )
+        }
         // Single Player Box (reused across normal, fullscreen, and PiP without recreating Surface)
         Box(
             modifier = Modifier
