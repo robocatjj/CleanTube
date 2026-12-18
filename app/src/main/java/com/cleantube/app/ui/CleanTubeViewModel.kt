@@ -20,7 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class AppScreen {
-    HOME, SUBS, WATCH, SEARCH, AUTH, LIBRARY
+    HOME, SUBS, WATCH, SEARCH, AUTH, LIBRARY, CHANNEL
 }
 
 data class CleanTubeUiState(
@@ -39,6 +39,10 @@ data class CleanTubeUiState(
     val subscriptionVideos: List<VideoItem> = emptyList(),
     val isLoadingChannelVideos: Boolean = false,
     val channelVideos: List<VideoItem> = emptyList(),
+
+    val viewingChannel: ChannelItem? = null,
+    val viewingChannelVideos: List<VideoItem> = emptyList(),
+    val isLoadingViewingChannel: Boolean = false,
 
     val searchQuery: String = "",
     val isSearching: Boolean = false,
@@ -185,7 +189,7 @@ class CleanTubeViewModel(application: Application) : AndroidViewModel(applicatio
         when (screen) {
             AppScreen.SUBS -> loadSubscriptions()
             AppScreen.LIBRARY -> refreshHistory()
-            AppScreen.AUTH -> if (!_uiState.value.isSignedIn && _uiState.value.tvCode == null) startTvSignIn()
+            AppScreen.AUTH -> if (!_uiState.value.isSignedIn && (_uiState.value.tvCode == null || _uiState.value.tvAuthError != null)) startTvSignIn()
             else -> Unit
         }
     }
@@ -482,12 +486,54 @@ class CleanTubeViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun openChannel(channelId: String, channelName: String, avatarUrl: String) {
+        if (channelId.isBlank()) {
+            showToast("Канал недоступен")
+            return
+        }
+        _uiState.update { s ->
+            val prev = if (s.screen != AppScreen.WATCH) s.screen else s.prevScreen
+            s.copy(
+                screen = AppScreen.CHANNEL,
+                prevScreen = prev,
+                isFullscreen = false,
+                viewingChannel = ChannelItem(id = channelId, name = channelName, avatarUrl = avatarUrl),
+                viewingChannelVideos = emptyList(),
+                isLoadingViewingChannel = true
+            )
+        }
+        viewModelScope.launch {
+            runCatching { repo.getChannelVideos(channelId, channelName, _uiState.value.hideShorts) }
+                .onSuccess { list ->
+                    _uiState.update { it.copy(isLoadingViewingChannel = false, viewingChannelVideos = list) }
+                    enrichMissingAvatars(list)
+                }
+                .onFailure {
+                    _uiState.update { it.copy(isLoadingViewingChannel = false) }
+                    showToast("Не удалось загрузить видео канала")
+                }
+        }
+    }
+
     fun toggleSubscribe() {
+        if (!_uiState.value.isSignedIn) {
+            showToast("Войдите по TV-коду, чтобы подписываться")
+            return
+        }
         val cid = _uiState.value.currentVideo?.channelId.orEmpty()
+        if (cid.isBlank()) return
         val next = !_uiState.value.isSubscribed
         _uiState.update { it.copy(isSubscribed = next) }
-        viewModelScope.launch { repo.setSubscribed(cid, next) }
-        showToast(if (next) "Подписка оформлена" else "Подписка отменена")
+        viewModelScope.launch {
+            runCatching { repo.setSubscribed(cid, next) }
+                .onSuccess {
+                    showToast(if (next) "Подписка оформлена" else "Подписка отменена")
+                }
+                .onFailure {
+                    _uiState.update { it.copy(isSubscribed = !next) }
+                    showToast("Не удалось изменить подписку")
+                }
+        }
     }
 
     fun toggleFullscreen() {

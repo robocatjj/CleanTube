@@ -7,8 +7,10 @@ import android.media.AudioManager
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -74,6 +77,7 @@ fun WatchScreen(
     onSelectSpeed: (Float) -> Unit,
     onSelectSleepTimer: (Int?) -> Unit,
     onRelatedClick: (VideoItem) -> Unit,
+    onChannelClick: (String, String, String) -> Unit,
     onOpenAuth: () -> Unit,
     onRetry: () -> Unit
 ) {
@@ -90,7 +94,15 @@ fun WatchScreen(
 
     val dragOffsetY = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val collapseThresholdPx = with(LocalDensity.current) { 100.dp.toPx() }
+    val density = LocalDensity.current
+    val collapseThresholdPx = with(density) { 100.dp.toPx() }
+    val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+
+    LaunchedEffect(state.screen) {
+        if (state.screen == AppScreen.WATCH) {
+            dragOffsetY.snapTo(0f)
+        }
+    }
 
     LaunchedEffect(showControls, isPlaying) {
         if (showControls && isPlaying) {
@@ -116,9 +128,10 @@ fun WatchScreen(
                 else Modifier.graphicsLayer {
                     val p = (dragOffsetY.value / 500f).coerceIn(0f, 1f)
                     translationY = dragOffsetY.value
-                    scaleX = 1f - p * 0.06f
-                    scaleY = 1f - p * 0.06f
-                    alpha = 1f - p * 0.2f
+                    scaleX = 1f - p * 0.04f
+                    scaleY = 1f - p * 0.04f
+                    clip = true
+                    shape = RoundedCornerShape((p * 24f).dp)
                 }
             )
             .background(if (fullOrPip) PlayerDark else CreamBg)
@@ -196,10 +209,16 @@ fun WatchScreen(
                             if (!state.isFullscreen) {
                                 scope.launch {
                                     if (dragOffsetY.value >= collapseThresholdPx) {
-                                        dragOffsetY.snapTo(0f)
+                                        dragOffsetY.animateTo(
+                                            targetValue = screenHeightPx,
+                                            animationSpec = tween(durationMillis = 190, easing = FastOutSlowInEasing)
+                                        )
                                         onCollapse()
                                     } else {
-                                        dragOffsetY.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+                                        dragOffsetY.animateTo(
+                                            0f,
+                                            spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow)
+                                        )
                                     }
                                 }
                             }
@@ -336,7 +355,13 @@ fun WatchScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                onChannelClick(video.channelId, video.channelName, video.channelAvatarUrl)
+                            }
+                            .padding(vertical = 2.dp)
                     ) {
                         ChannelAvatar(
                             avatarUrl = video.channelAvatarUrl,

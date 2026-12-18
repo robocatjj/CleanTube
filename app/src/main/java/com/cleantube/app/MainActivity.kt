@@ -10,6 +10,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -82,7 +92,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                BackHandler(enabled = state.screen == AppScreen.WATCH || state.screen == AppScreen.SEARCH || state.screen == AppScreen.AUTH) {
+                BackHandler(enabled = state.screen != AppScreen.HOME) {
                     when {
                         state.isFullscreen -> viewModel.toggleFullscreen()
                         state.screen == AppScreen.WATCH -> viewModel.collapseToMini()
@@ -90,15 +100,17 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
+                val mainScreen = if (state.screen == AppScreen.WATCH) state.prevScreen else state.screen
+
                 Box(modifier = Modifier.fillMaxSize().background(CreamBg)) {
                     Column(modifier = Modifier.fillMaxSize()) {
-                        if (!isInPip && state.screen != AppScreen.WATCH) {
+                        if (!isInPip) {
                             CleanTubeTopBar(
                                 isSignedIn = state.isSignedIn,
                                 accountName = state.accountName,
                                 accountAvatarUrl = state.accountAvatarUrl,
                                 onLogoClick = {
-                                    if (state.screen == AppScreen.HOME) homeScrollTrigger++
+                                    if (mainScreen == AppScreen.HOME) homeScrollTrigger++
                                     else viewModel.navigateTo(AppScreen.HOME)
                                 },
                                 onSearchClick = { viewModel.navigateTo(AppScreen.SEARCH) },
@@ -107,84 +119,83 @@ class MainActivity : ComponentActivity() {
                         }
 
                         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                            when (state.screen) {
-                                AppScreen.HOME -> HomeScreen(
-                                    state = state,
-                                    onSelectCategory = viewModel::selectCategory,
-                                    onVideoClick = viewModel::openVideo,
-                                    onRetry = viewModel::loadHome,
-                                    onLoadMore = viewModel::loadMoreHome,
-                                    scrollToTopTrigger = homeScrollTrigger
-                                )
-                                AppScreen.SUBS -> SubscriptionsScreen(
-                                    state = state,
-                                    onSelectChannel = viewModel::selectChannel,
-                                    onVideoClick = viewModel::openVideo,
-                                    onOpenAuth = { viewModel.navigateTo(AppScreen.AUTH) },
-                                    onRefresh = viewModel::loadSubscriptions
-                                )
-                                AppScreen.SEARCH -> SearchScreen(
-                                    state = state,
-                                    onQueryChange = viewModel::updateSearchQuery,
-                                    onSubmit = viewModel::submitSearch,
-                                    onVideoClick = viewModel::openVideo
-                                )
-                                AppScreen.AUTH -> TvAuthScreen(
-                                    state = state,
-                                    onRetryCode = viewModel::startTvSignIn,
-                                    onSignOut = viewModel::signOut,
-                                    onToast = viewModel::showToast
-                                )
-                                AppScreen.LIBRARY -> LibraryScreen(
-                                    state = state,
-                                    onVideoClick = viewModel::openVideo,
-                                    onToggleBgAudio = viewModel::setBgAudio,
-                                    onTogglePip = viewModel::setPipEnabled,
-                                    onToggleHideShorts = viewModel::setHideShorts,
-                                    onToggleSponsorBlock = viewModel::setSponsorBlock,
-                                    onSelectDefaultQuality = viewModel::setDefaultQuality,
-                                    onSelectTheme = viewModel::setThemeMode,
-                                    onClearHistory = viewModel::clearHistory,
-                                    onCheckUpdates = { viewModel.checkForUpdates(manual = true) }
-                                )
-                                AppScreen.WATCH -> WatchScreen(
-                                    state = state,
-                                    player = player,
+                            AnimatedContent(
+                                targetState = mainScreen,
+                                transitionSpec = {
+                                    (fadeIn(tween(200)) + slideInHorizontally(tween(220)) { it / 18 }) togetherWith
+                                        fadeOut(tween(150))
+                                },
+                                label = "mainScreen"
+                            ) { target ->
+                                when (target) {
+                                    AppScreen.HOME -> HomeScreen(
+                                        state = state,
+                                        onSelectCategory = viewModel::selectCategory,
+                                        onVideoClick = viewModel::openVideo,
+                                        onRetry = viewModel::loadHome,
+                                        onLoadMore = viewModel::loadMoreHome,
+                                        scrollToTopTrigger = homeScrollTrigger
+                                    )
+                                    AppScreen.SUBS -> SubscriptionsScreen(
+                                        state = state,
+                                        onSelectChannel = viewModel::selectChannel,
+                                        onVideoClick = viewModel::openVideo,
+                                        onOpenAuth = { viewModel.navigateTo(AppScreen.AUTH) },
+                                        onRefresh = viewModel::loadSubscriptions
+                                    )
+                                    AppScreen.SEARCH -> SearchScreen(
+                                        state = state,
+                                        onQueryChange = viewModel::updateSearchQuery,
+                                        onSubmit = viewModel::submitSearch,
+                                        onVideoClick = viewModel::openVideo
+                                    )
+                                    AppScreen.AUTH -> TvAuthScreen(
+                                        state = state,
+                                        onRetryCode = viewModel::startTvSignIn,
+                                        onSignOut = viewModel::signOut,
+                                        onToast = viewModel::showToast
+                                    )
+                                    AppScreen.LIBRARY -> LibraryScreen(
+                                        state = state,
+                                        onVideoClick = viewModel::openVideo,
+                                        onToggleBgAudio = viewModel::setBgAudio,
+                                        onTogglePip = viewModel::setPipEnabled,
+                                        onToggleHideShorts = viewModel::setHideShorts,
+                                        onToggleSponsorBlock = viewModel::setSponsorBlock,
+                                        onSelectDefaultQuality = viewModel::setDefaultQuality,
+                                        onSelectTheme = viewModel::setThemeMode,
+                                        onClearHistory = viewModel::clearHistory,
+                                        onCheckUpdates = { viewModel.checkForUpdates(manual = true) }
+                                    )
+                                    AppScreen.CHANNEL -> ChannelScreen(
+                                        state = state,
+                                        onBack = { viewModel.navigateTo(AppScreen.HOME) },
+                                        onVideoClick = viewModel::openVideo
+                                    )
+                                    AppScreen.WATCH -> Unit
+                                }
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = !isInPip && state.currentVideo != null,
+                            enter = slideInVertically(initialOffsetY = { it }, animationSpec = tween(200)) + fadeIn(tween(150)),
+                            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = tween(180)) + fadeOut(tween(120))
+                        ) {
+                            state.currentVideo?.let { vid ->
+                                MiniPlayerBar(
+                                    video = vid,
                                     isPlaying = isPlaying,
                                     positionMsFlow = viewModel.playerController.positionMs,
                                     durationMsFlow = viewModel.playerController.durationMs,
-                                    isInPipMode = isInPip,
-                                    onCollapse = viewModel::collapseToMini,
+                                    onExpand = viewModel::expandFromMini,
                                     onTogglePlay = viewModel.playerController::togglePlayPause,
-                                    onSeekTo = viewModel.playerController::seekTo,
-                                    onSeekBy = viewModel.playerController::seekBy,
-                                    onToggleFullscreen = viewModel::toggleFullscreen,
-                                    onEnterPip = { enterPipIfPossible() },
-                                    onToggleLike = viewModel::toggleLike,
-                                    onToggleSubscribe = viewModel::toggleSubscribe,
-                                    onSelectQuality = viewModel::selectStreamQuality,
-                                    onSelectSpeed = viewModel::selectSpeed,
-                                    onSelectSleepTimer = viewModel::setSleepTimer,
-                                    onRelatedClick = viewModel::openVideo,
-                                    onOpenAuth = { viewModel.navigateTo(AppScreen.AUTH) },
-                                    onRetry = { state.currentVideo?.let { viewModel.openVideo(it) } }
+                                    onClose = viewModel::closeMiniPlayer
                                 )
                             }
                         }
 
-                        if (!isInPip && state.screen != AppScreen.WATCH && state.currentVideo != null) {
-                            MiniPlayerBar(
-                                video = state.currentVideo!!,
-                                isPlaying = isPlaying,
-                                positionMsFlow = viewModel.playerController.positionMs,
-                                durationMsFlow = viewModel.playerController.durationMs,
-                                onExpand = viewModel::expandFromMini,
-                                onTogglePlay = viewModel.playerController::togglePlayPause,
-                                onClose = viewModel::closeMiniPlayer
-                            )
-                        }
-
-                        if (!isInPip && state.screen != AppScreen.WATCH) {
+                        if (!isInPip) {
                             HorizontalDivider(color = CreamBorder, thickness = 1.dp)
                             Row(
                                 modifier = Modifier
@@ -197,9 +208,9 @@ class MainActivity : ComponentActivity() {
                                 BottomNavTab(
                                     label = "Главная",
                                     icon = Icons.Rounded.Home,
-                                    selected = state.screen == AppScreen.HOME,
+                                    selected = mainScreen == AppScreen.HOME,
                                     onClick = {
-                                        if (state.screen == AppScreen.HOME) homeScrollTrigger++
+                                        if (mainScreen == AppScreen.HOME) homeScrollTrigger++
                                         else viewModel.navigateTo(AppScreen.HOME)
                                     },
                                     modifier = Modifier.weight(1f)
@@ -207,19 +218,55 @@ class MainActivity : ComponentActivity() {
                                 BottomNavTab(
                                     label = "Подписки",
                                     icon = Icons.Rounded.DynamicFeed,
-                                    selected = state.screen == AppScreen.SUBS,
+                                    selected = mainScreen == AppScreen.SUBS,
                                     onClick = { viewModel.navigateTo(AppScreen.SUBS) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 BottomNavTab(
                                     label = "Библиотека",
                                     icon = Icons.Rounded.VideoLibrary,
-                                    selected = state.screen == AppScreen.LIBRARY,
+                                    selected = mainScreen == AppScreen.LIBRARY,
                                     onClick = { viewModel.navigateTo(AppScreen.LIBRARY) },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                         }
+                    }
+
+                    AnimatedVisibility(
+                        visible = state.screen == AppScreen.WATCH && state.currentVideo != null,
+                        enter = slideInVertically(
+                            initialOffsetY = { it },
+                            animationSpec = tween(260, easing = FastOutSlowInEasing)
+                        ) + fadeIn(tween(160)),
+                        exit = slideOutVertically(
+                            targetOffsetY = { it },
+                            animationSpec = tween(240, easing = FastOutSlowInEasing)
+                        ) + fadeOut(tween(150))
+                    ) {
+                        WatchScreen(
+                            state = state,
+                            player = player,
+                            isPlaying = isPlaying,
+                            positionMsFlow = viewModel.playerController.positionMs,
+                            durationMsFlow = viewModel.playerController.durationMs,
+                            isInPipMode = isInPip,
+                            onCollapse = viewModel::collapseToMini,
+                            onTogglePlay = viewModel.playerController::togglePlayPause,
+                            onSeekTo = viewModel.playerController::seekTo,
+                            onSeekBy = viewModel.playerController::seekBy,
+                            onToggleFullscreen = viewModel::toggleFullscreen,
+                            onEnterPip = { enterPipIfPossible() },
+                            onToggleLike = viewModel::toggleLike,
+                            onToggleSubscribe = viewModel::toggleSubscribe,
+                            onSelectQuality = viewModel::selectStreamQuality,
+                            onSelectSpeed = viewModel::selectSpeed,
+                            onSelectSleepTimer = viewModel::setSleepTimer,
+                            onRelatedClick = viewModel::openVideo,
+                            onChannelClick = viewModel::openChannel,
+                            onOpenAuth = { viewModel.navigateTo(AppScreen.AUTH) },
+                            onRetry = { state.currentVideo?.let { viewModel.openVideo(it) } }
+                        )
                     }
 
                     state.toastMessage?.let { msg ->

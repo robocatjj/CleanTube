@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tv
@@ -218,13 +219,28 @@ fun SubscriptionsScreen(
     val filtered = if (isAll) state.subscriptionVideos else state.channelVideos
     val isLoadingList = if (isAll) state.isLoadingSubs else state.isLoadingChannelVideos
 
-    LazyColumn(
+    val pullState = rememberPullToRefreshState()
+    if (pullState.isRefreshing) {
+        LaunchedEffect(true) {
+            onRefresh()
+        }
+    }
+    LaunchedEffect(state.isLoadingSubs) {
+        if (!state.isLoadingSubs) pullState.endRefresh()
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CreamBg),
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .clipToBounds()
+            .background(CreamBg)
+            .nestedScroll(pullState.nestedScrollConnection)
     ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
         if (state.subscribedChannels.isNotEmpty()) {
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -310,6 +326,14 @@ fun SubscriptionsScreen(
                 VideoCard(video = video, onClick = { onVideoClick(video) })
             }
         }
+        }
+
+        PullToRefreshContainer(
+            state = pullState,
+            modifier = Modifier.align(Alignment.TopCenter),
+            containerColor = CreamCard,
+            contentColor = AccentTerracotta
+        )
     }
 }
 
@@ -864,5 +888,87 @@ private fun SettingToggleRow(
                 uncheckedTrackColor = CreamBorder
             )
         )
+    }
+}
+
+@Composable
+fun ChannelScreen(
+    state: CleanTubeUiState,
+    onBack: () -> Unit,
+    onVideoClick: (VideoItem) -> Unit
+) {
+    val channel = state.viewingChannel
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CreamBg)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(CreamBar)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(CreamCard)
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Назад",
+                    tint = InkPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            if (channel != null) {
+                ChannelAvatar(
+                    avatarUrl = channel.avatarUrl,
+                    channelName = channel.name,
+                    size = 34.dp
+                )
+                Text(
+                    text = channel.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+        HorizontalDivider(color = CreamBorder, thickness = 1.dp)
+
+        if (state.isLoadingViewingChannel) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = AccentTerracotta)
+            }
+        } else if (state.viewingChannelVideos.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Видео канала не найдены", fontSize = 13.sp, color = InkSecondary)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                items(state.viewingChannelVideos, key = { it.id }) { video ->
+                    VideoCard(video = video, onClick = { onVideoClick(video) })
+                }
+            }
+        }
     }
 }
