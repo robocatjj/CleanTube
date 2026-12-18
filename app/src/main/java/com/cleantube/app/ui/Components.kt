@@ -47,19 +47,19 @@ fun CleanTubeTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
             modifier = Modifier.clickable(onClick = onLogoClick),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .size(24.dp)
+                    .clip(RoundedCornerShape(7.dp))
                     .background(AccentTerracotta),
                 contentAlignment = Alignment.Center
             ) {
@@ -67,12 +67,12 @@ fun CleanTubeTopBar(
                     painter = painterResource(id = R.drawable.ic_cleantube_mark_small),
                     contentDescription = null,
                     tint = CreamOnAccent,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
             Text(
                 text = "CleanTube",
-                fontSize = 18.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = InkPrimary
             )
@@ -80,11 +80,11 @@ fun CleanTubeTopBar(
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(30.dp)
                     .clip(CircleShape)
                     .background(CreamCard)
                     .clickable(onClick = onSearchClick),
@@ -94,20 +94,20 @@ fun CleanTubeTopBar(
                     imageVector = Icons.Default.Search,
                     contentDescription = "Поиск",
                     tint = InkPrimary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
 
             Row(
                 modifier = Modifier
-                    .height(36.dp)
+                    .height(30.dp)
                     .clip(CircleShape)
                     .background(CreamCard)
                     .border(1.dp, CreamBorder, CircleShape)
                     .clickable(onClick = onAccountClick)
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 if (isSignedIn && !accountAvatarUrl.isNullOrBlank()) {
                     NetworkImage(
@@ -115,14 +115,14 @@ fun CleanTubeTopBar(
                         contentDescription = accountName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(18.dp)
                             .clip(CircleShape)
                             .background(CreamPillActive)
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(18.dp)
                             .clip(CircleShape)
                             .background(if (isSignedIn) AccentTerracotta else CreamPillActive),
                         contentAlignment = Alignment.Center

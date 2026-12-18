@@ -112,29 +112,6 @@ fun HomeScreen(
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.categories) { cat ->
-                    val active = cat == state.selectedCategory
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (active) AccentTerracotta else CreamCard)
-                            .border(1.dp, if (active) AccentTerracotta else CreamBorder, CircleShape)
-                            .clickable { onSelectCategory(cat) }
-                            .padding(horizontal = 14.dp, vertical = 7.dp)
-                    ) {
-                        Text(
-                            text = cat,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = if (active) CreamCard else InkPrimary
-                        )
-                    }
-                }
-            }
-        }
-
         if (state.isLoadingHome) {
             item {
                 Box(

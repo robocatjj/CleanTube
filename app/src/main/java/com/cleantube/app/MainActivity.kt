@@ -15,9 +15,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.rounded.DynamicFeed
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -191,12 +191,12 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .background(CreamBar)
                                     .navigationBarsPadding()
-                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 BottomNavTab(
                                     label = "Главная",
-                                    icon = Icons.Default.Home,
+                                    icon = Icons.Rounded.Home,
                                     selected = state.screen == AppScreen.HOME,
                                     onClick = {
                                         if (state.screen == AppScreen.HOME) homeScrollTrigger++
@@ -206,14 +206,14 @@ class MainActivity : ComponentActivity() {
                                 )
                                 BottomNavTab(
                                     label = "Подписки",
-                                    icon = Icons.Default.Subscriptions,
+                                    icon = Icons.Rounded.DynamicFeed,
                                     selected = state.screen == AppScreen.SUBS,
                                     onClick = { viewModel.navigateTo(AppScreen.SUBS) },
                                     modifier = Modifier.weight(1f)
                                 )
                                 BottomNavTab(
                                     label = "Библиотека",
-                                    icon = Icons.Default.History,
+                                    icon = Icons.Rounded.VideoLibrary,
                                     selected = state.screen == AppScreen.LIBRARY,
                                     onClick = { viewModel.navigateTo(AppScreen.LIBRARY) },
                                     modifier = Modifier.weight(1f)
@@ -346,26 +346,19 @@ private fun BottomNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) CreamPillActive else CreamBar)
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .padding(vertical = 7.dp),
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
             tint = if (selected) AccentTerracotta else InkSecondary,
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) AccentTerracotta else InkSecondary
+            modifier = Modifier.size(22.dp)
         )
     }
 }
